@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pi-agent-sdk"
+version = "0.1.0"
+description = "Python SDK for the Pi coding agent (earendil-works/pi), mirroring claude-agent-sdk's architecture and UX"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Forter Engineering" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.optional-dependencies]
+mcp = []
+dev = ["pytest>=8.0", "pytest-asyncio>=0.24", "mypy>=1.10", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/earendil-works/pi"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pi_agent_sdk"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "integration: requires a real `pi` binary on PATH (or PI_AGENT_SDK_TEST_BIN); skipped by default",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
