@@ -16,7 +16,10 @@ a courtesy so a slow callback doesn't block longer than the caller intended.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Awaitable, Callable, Literal, Protocol, runtime_checkable
+from collections.abc import Awaitable, Callable
+from typing import Any, Literal, Protocol, TypeVar, runtime_checkable
+
+T = TypeVar("T")
 
 NotifyType = Literal["info", "warning", "error"]
 WidgetPlacement = Literal["aboveEditor", "belowEditor"]
@@ -32,9 +35,7 @@ class ExtensionUIHandler(Protocol):
     return nothing.
     """
 
-    async def select(
-        self, title: str, options: list[str], timeout_ms: int | None
-    ) -> str | None: ...
+    async def select(self, title: str, options: list[str], timeout_ms: int | None) -> str | None: ...
 
     async def confirm(self, title: str, message: str | None, timeout_ms: int | None) -> bool: ...
 
@@ -130,12 +131,12 @@ class CallbackExtensionUIHandler:
             return await result
         return result
 
-    async def _with_timeout(self, coro: Awaitable[Any], timeout_ms: int | None, default: Any) -> Any:
+    async def _with_timeout(self, coro: Awaitable[T], timeout_ms: int | None, default: T) -> T:
         if timeout_ms is None:
             return await coro
         try:
             return await asyncio.wait_for(coro, timeout=timeout_ms / 1000)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return default
 
     async def select(self, title: str, options: list[str], timeout_ms: int | None) -> str | None:

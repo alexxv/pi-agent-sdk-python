@@ -15,12 +15,12 @@ async def main() -> None:
         await asyncio.sleep(2)
         await session.steer("Actually, stop the story and just say 'ok' instead")
 
-        async for event in session.receive_response():
+        async for _event in session.receive_response():
             pass  # drain to completion; see example 02 for printing deltas
 
         # Queue something for after the agent settles entirely.
         await session.follow_up("Now just print today's date via bash")
-        async for event in session.receive_response():
+        async for _event in session.receive_response():
             pass
 
 

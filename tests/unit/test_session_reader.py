@@ -4,10 +4,9 @@ import unittest
 from pathlib import Path
 
 from pi_agent_sdk.sessions.entries import SessionMessageEntry
-from pi_agent_sdk.types import CustomMessage
 from pi_agent_sdk.sessions.paths import encode_cwd_for_session_dir, session_dir_for_cwd
 from pi_agent_sdk.sessions.reader import get_session_messages, list_sessions, read_session_file
-from pi_agent_sdk.types import AssistantMessage, CompactionSummaryMessage, UserMessage
+from pi_agent_sdk.types import AssistantMessage, CompactionSummaryMessage, CustomMessage, UserMessage
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "sessions"
 
@@ -108,8 +107,14 @@ class TestSessionDirPaths(unittest.TestCase):
         # applied literally -- flagging it here specifically so it isn't
         # "fixed" back to the more intuitive-looking two-dash form without
         # first checking a real Pi-created session directory.
-        directory = session_dir_for_cwd("/home/user/project", agent_dir=Path("/agent"))
-        self.assertEqual(directory, Path("/agent/sessions/---home-user-project--"))
+        #
+        # Use resolve() for the expected value too: on macOS firmlinks,
+        # Path("/home/...").resolve() may rewrite under /System/Volumes/Data.
+        cwd = "/home/user/project"
+        encoded = encode_cwd_for_session_dir(str(Path(cwd).resolve()))
+        directory = session_dir_for_cwd(cwd, agent_dir=Path("/agent"))
+        self.assertEqual(directory, Path(f"/agent/sessions/--{encoded}--"))
+        self.assertTrue(str(directory.name).startswith("---"))
 
 
 class TestListSessions(unittest.TestCase):
@@ -121,9 +126,7 @@ class TestListSessions(unittest.TestCase):
 
             session_dir = session_dir_for_cwd(project_cwd, agent_dir=agent_dir)
             session_dir.mkdir(parents=True)
-            (session_dir / "20241203_abcd.jsonl").write_bytes(
-                (FIXTURES / "linear_v3.jsonl").read_bytes()
-            )
+            (session_dir / "20241203_abcd.jsonl").write_bytes((FIXTURES / "linear_v3.jsonl").read_bytes())
 
             summaries = list_sessions(cwd=project_cwd, agent_dir=agent_dir)
             self.assertEqual(len(summaries), 1)

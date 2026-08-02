@@ -18,9 +18,14 @@ from __future__ import annotations
 import asyncio
 import itertools
 import uuid
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any
 
-from pi_agent_sdk.client.extension_ui import ExtensionUIHandler, NullExtensionUIHandler, dispatch_extension_ui_request
+from pi_agent_sdk.client.extension_ui import (
+    ExtensionUIHandler,
+    NullExtensionUIHandler,
+    dispatch_extension_ui_request,
+)
 from pi_agent_sdk.errors import PiConnectionError, PiProcessExitedError
 from pi_agent_sdk.transport import Transport
 
@@ -52,7 +57,7 @@ class ProtocolRouter:
         try:
             async for frame in self._transport.read_messages():
                 await self._handle_frame(frame)
-        except Exception as exc:  # noqa: BLE001 - deliberately broad: must not crash silently
+        except Exception as exc:
             self._close_exc = exc
         finally:
             self._fail_all_pending(self._close_exc or PiConnectionError("pi process stream ended"))
@@ -125,6 +130,6 @@ class ProtocolRouter:
             self._reader_task.cancel()
             try:
                 await self._reader_task
-            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+            except (asyncio.CancelledError, Exception):
                 pass
         self._fail_all_pending(PiConnectionError("protocol router closed"))

@@ -28,21 +28,25 @@ import importlib
 import inspect
 import json
 import sys
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 _PROTOCOL_VERSION = "2024-11-05"
 
+ToolHandler = Callable[[dict[str, Any]], dict[str, Any] | Awaitable[dict[str, Any]]]
+
 
 def _load_manifest(manifest_path: str) -> dict[str, Any]:
-    return json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    data = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    return cast(dict[str, Any], data)
 
 
-def _resolve_tool(module_name: str, qualname: str):
+def _resolve_tool(module_name: str, qualname: str) -> ToolHandler:
     module = importlib.import_module(module_name)
-    obj = functools.reduce(getattr, qualname.split("."), module)
+    obj: Any = functools.reduce(getattr, qualname.split("."), module)
     # `@tool()` returns an `SdkMcpTool`, not the bare function -- unwrap it.
-    return obj.func if hasattr(obj, "func") else obj
+    return cast(ToolHandler, obj.func if hasattr(obj, "func") else obj)
 
 
 class ToolRegistry:
@@ -75,7 +79,7 @@ class ToolRegistry:
                 result = func(arguments)
                 if inspect.isawaitable(result):
                     result = await result
-        except Exception as exc:  # noqa: BLE001 - must report the error to the caller, not crash the server
+        except Exception as exc:
             return {"content": [{"type": "text", "text": f"{type(exc).__name__}: {exc}"}], "isError": True}
 
         if isinstance(result, dict) and "content" in result:

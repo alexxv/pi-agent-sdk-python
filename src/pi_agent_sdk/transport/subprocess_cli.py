@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import asyncio
 import shutil
-from typing import Any, AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable
+from typing import Any
 
 from pi_agent_sdk._internal.jsonl import JsonlFrameBuffer, encode_line
 from pi_agent_sdk.errors import PiConnectionError, PiProcessExitedError

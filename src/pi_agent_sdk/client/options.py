@@ -9,9 +9,10 @@ a Pi equivalent (per-tool permission callback, non-MCP custom tools).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
 
 from pi_agent_sdk.mcp import McpServerConfig
 
@@ -57,7 +58,7 @@ class PiSessionOptions:
     approve_project_trust: bool | None = None
 
     # --- extension UI dialogs (select/confirm/input/editor) ---
-    extension_ui_handler: "ExtensionUIHandler | None" = None
+    extension_ui_handler: ExtensionUIHandler | None = None
 
     # --- MCP (see pi_agent_sdk.mcp and pi_agent_sdk.client.mcp_bridge) ---
     mcp_servers: dict[str, McpServerConfig] | None = None

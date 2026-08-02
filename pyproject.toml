@@ -4,36 +4,145 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pi-agent-sdk"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Python SDK for the Pi coding agent (earendil-works/pi), mirroring claude-agent-sdk's architecture and UX"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Forter Engineering" }]
+keywords = ["pi", "agent", "sdk", "coding-agent", "rpc", "mcp"]
 classifiers = [
-    "Programming Language :: Python :: 3",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
 ]
 dependencies = []
 
 [project.optional-dependencies]
+# Reserved for optional MCP runtime deps once pinned; core SDK stays dependency-free.
 mcp = []
-dev = ["pytest>=8.0", "pytest-asyncio>=0.24", "mypy>=1.10", "ruff>=0.6"]
 
 [project.urls]
-Homepage = "https://github.com/earendil-works/pi"
+Homepage = "https://github.com/alexxv/pi-agent-sdk-python"
+Repository = "https://github.com/alexxv/pi-agent-sdk-python"
+Issues = "https://github.com/alexxv/pi-agent-sdk-python/issues"
+Changelog = "https://github.com/alexxv/pi-agent-sdk-python/releases"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "ty>=0.0.5",
+    "ruff>=0.6",
+    "pre-commit>=4.0",
+]
+
+[tool.hatch.version]
+path = "src/pi_agent_sdk/_version.py"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/examples",
+    "/README.md",
+    "/LICENSE",
+    "/pyproject.toml",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pi_agent_sdk"]
 
+[tool.uv]
+default-groups = ["dev"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+xfail_strict = true
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "-m",
+    "not integration",
+]
 markers = [
     "integration: requires a real `pi` binary on PATH (or PI_AGENT_SDK_TEST_BIN); skipped by default",
+]
+filterwarnings = [
+    "error",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["pi_agent_sdk"]
+data_file = ".coverage/.coverage"
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if typing.TYPE_CHECKING:",
+    "@overload",
+    "assert_never",
+    "if __name__ == .__main__.:",
 ]
 
 [tool.ruff]
 line-length = 110
 target-version = "py310"
+src = ["src", "tests", "examples"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "RUF", # ruff-specific
+]
+ignore = [
+    "E501",  # line length handled by formatter
+    "UP007", # keep Union[...] aliases for large public type unions
+    "RUF022", # keep hand-grouped __all__ sections
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["pi_agent_sdk"]
+combine-as-imports = true
+
+[tool.ruff.format]
+quote-style = "double"
+docstring-code-format = true
+
+[tool.ty.src]
+# Library + examples only. Unit tests lean on runtime asserts against large
+# event/message unions; narrowing them for ty adds noise without much safety.
+include = ["src", "examples"]
+exclude = [".venv", "dist", "htmlcov", ".coverage"]
+
+[tool.ty.environment]
+python-version = "3.10"
+
+[tool.ty.rules]
+possibly-unresolved-reference = "error"
+unused-ignore-comment = "warn"

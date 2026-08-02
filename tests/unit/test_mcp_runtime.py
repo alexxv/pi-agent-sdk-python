@@ -32,7 +32,7 @@ class TestToolDecorator(unittest.TestCase):
             return {}
 
         with self.assertRaises(ValueError):
-            _local.import_path
+            _ = _local.import_path
 
 
 class TestToolRegistryEndToEnd(unittest.IsolatedAsyncioTestCase):

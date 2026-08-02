@@ -5,7 +5,8 @@ about -- no live `pi` binary involved.
 
 import asyncio
 import unittest
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any
 
 from pi_agent_sdk.client.options import PiSessionOptions
 from pi_agent_sdk.client.query import query
@@ -114,7 +115,9 @@ class TestPiSession(unittest.IsolatedAsyncioTestCase):
         async with PiSession(transport=transport) as session:
             self.assertIsNotNone(session._protocol)  # connected
         # after __aexit__, using the session again should fail cleanly
-        with self.assertRaises(Exception):
+        from pi_agent_sdk.errors import PiConnectionError
+
+        with self.assertRaises(PiConnectionError):
             await session.abort()
 
     async def test_bash_command_shape(self) -> None:

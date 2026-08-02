@@ -8,7 +8,8 @@ a sandboxed/containerized one, or (in principle) something else entirely.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any
 
 
 class Transport(ABC):

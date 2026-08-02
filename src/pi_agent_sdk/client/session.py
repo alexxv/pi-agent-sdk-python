@@ -8,8 +8,9 @@ Mirrors `claude_agent_sdk.ClaudeSDKClient`'s shape (async context manager,
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any, AsyncIterator
+from typing import Any, cast
 
 from pi_agent_sdk.client.mcp_bridge import EphemeralMcpConfig
 from pi_agent_sdk.client.options import PiSessionOptions
@@ -30,10 +31,13 @@ from pi_agent_sdk.types import (
 )
 
 
+def _response_data(response: dict[str, Any]) -> dict[str, Any]:
+    data = response.get("data", {})
+    return cast(dict[str, Any], data) if isinstance(data, dict) else {}
+
+
 class PiSession:
-    def __init__(
-        self, options: PiSessionOptions | None = None, transport: Transport | None = None
-    ) -> None:
+    def __init__(self, options: PiSessionOptions | None = None, transport: Transport | None = None) -> None:
         self._options = options or PiSessionOptions()
         self._transport_override = transport
         self._transport: Transport | None = None
@@ -41,7 +45,7 @@ class PiSession:
         self._mcp_config: EphemeralMcpConfig | None = None
         self._events_iter: AsyncIterator[dict[str, Any]] | None = None
 
-    async def __aenter__(self) -> "PiSession":
+    async def __aenter__(self) -> PiSession:
         await self.connect()
         return self
 
@@ -175,23 +179,24 @@ class PiSession:
         if parent_session:
             command["parentSession"] = parent_session
         response = await self._send(command)
-        return bool(response.get("data", {}).get("cancelled", False))
+        return bool(_response_data(response).get("cancelled", False))
 
     async def switch_session(self, session_path: str) -> bool:
         response = await self._send({"type": "switch_session", "sessionPath": session_path})
-        return bool(response.get("data", {}).get("cancelled", False))
+        return bool(_response_data(response).get("cancelled", False))
 
     async def fork(self, entry_id: str) -> dict[str, Any]:
         response = await self._send({"type": "fork", "entryId": entry_id})
-        return response.get("data", {})
+        return _response_data(response)
 
     async def clone(self) -> bool:
         response = await self._send({"type": "clone"})
-        return bool(response.get("data", {}).get("cancelled", False))
+        return bool(_response_data(response).get("cancelled", False))
 
     async def get_fork_messages(self) -> list[dict[str, Any]]:
         response = await self._send({"type": "get_fork_messages"})
-        return response.get("data", {}).get("messages", [])
+        messages = _response_data(response).get("messages", [])
+        return cast(list[dict[str, Any]], messages)
 
     # ------------------------------------------------------------------
     # State / messages / entries
@@ -199,15 +204,17 @@ class PiSession:
 
     async def get_state(self) -> dict[str, Any]:
         response = await self._send({"type": "get_state"})
-        return response.get("data", {})
+        return _response_data(response)
 
     async def get_messages(self) -> list[AgentMessage]:
         response = await self._send({"type": "get_messages"})
-        return [parse_agent_message(m) for m in response.get("data", {}).get("messages", [])]
+        messages = _response_data(response).get("messages", [])
+        return [parse_agent_message(m) for m in messages]
 
     async def get_last_assistant_text(self) -> str | None:
         response = await self._send({"type": "get_last_assistant_text"})
-        return response.get("data", {}).get("text")
+        text = _response_data(response).get("text")
+        return cast(str | None, text)
 
     async def get_entries(self, since: str | None = None) -> dict[str, Any]:
         """Returns `{"entries": [...], "leafId": str|None}`. `since` is a cursor (last-seen entry id)."""
@@ -215,29 +222,31 @@ class PiSession:
         if since:
             command["since"] = since
         response = await self._send(command)
-        return response.get("data", {})
+        return _response_data(response)
 
     async def get_tree(self) -> dict[str, Any]:
         response = await self._send({"type": "get_tree"})
-        return response.get("data", {})
+        return _response_data(response)
 
     async def get_session_stats(self) -> dict[str, Any]:
         response = await self._send({"type": "get_session_stats"})
-        return response.get("data", {})
+        return _response_data(response)
 
     async def set_session_name(self, name: str) -> None:
         await self._send({"type": "set_session_name", "name": name})
 
     async def get_commands(self) -> list[dict[str, Any]]:
         response = await self._send({"type": "get_commands"})
-        return response.get("data", {}).get("commands", [])
+        commands = _response_data(response).get("commands", [])
+        return cast(list[dict[str, Any]], commands)
 
     async def export_html(self, output_path: str | None = None) -> str:
         command: dict[str, Any] = {"type": "export_html"}
         if output_path:
             command["outputPath"] = output_path
         response = await self._send(command)
-        return response.get("data", {}).get("path", "")
+        path = _response_data(response).get("path", "")
+        return cast(str, path)
 
     # ------------------------------------------------------------------
     # Model / thinking level
@@ -245,15 +254,17 @@ class PiSession:
 
     async def set_model(self, provider: str, model_id: str) -> Model:
         response = await self._send({"type": "set_model", "provider": provider, "modelId": model_id})
-        return parse_model(response.get("data", {}))
+        return parse_model(_response_data(response))
 
     async def cycle_model(self) -> dict[str, Any] | None:
         response = await self._send({"type": "cycle_model"})
-        return response.get("data")
+        data = response.get("data")
+        return cast(dict[str, Any] | None, data) if data is None or isinstance(data, dict) else None
 
     async def get_available_models(self) -> list[Model]:
         response = await self._send({"type": "get_available_models"})
-        return [parse_model(m) for m in response.get("data", {}).get("models", [])]
+        models = _response_data(response).get("models", [])
+        return [parse_model(m) for m in models]
 
     async def set_thinking_level(self, level: str) -> None:
         await self._send({"type": "set_thinking_level", "level": level})
@@ -261,11 +272,15 @@ class PiSession:
     async def cycle_thinking_level(self) -> str | None:
         response = await self._send({"type": "cycle_thinking_level"})
         data = response.get("data")
-        return data.get("level") if data else None
+        if not isinstance(data, dict):
+            return None
+        level = data.get("level")
+        return cast(str | None, level)
 
     async def get_available_thinking_levels(self) -> list[str]:
         response = await self._send({"type": "get_available_thinking_levels"})
-        return response.get("data", {}).get("levels", [])
+        levels = _response_data(response).get("levels", [])
+        return cast(list[str], levels)
 
     # ------------------------------------------------------------------
     # Queueing modes
@@ -286,7 +301,10 @@ class PiSession:
         if custom_instructions:
             command["customInstructions"] = custom_instructions
         response = await self._send(command)
-        return parse_compaction_result(response.get("data"))
+        data = response.get("data")
+        return parse_compaction_result(
+            cast(dict[str, Any] | None, data) if data is None or isinstance(data, dict) else None
+        )
 
     async def set_auto_compaction(self, enabled: bool) -> None:
         await self._send({"type": "set_auto_compaction", "enabled": enabled})
@@ -308,7 +326,7 @@ class PiSession:
         `prompt()` call, not immediately.
         """
         response = await self._send({"type": "bash", "command": command_str})
-        return response.get("data", {})
+        return _response_data(response)
 
     async def abort_bash(self) -> None:
         await self._send({"type": "abort_bash"})

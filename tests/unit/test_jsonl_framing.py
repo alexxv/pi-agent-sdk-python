@@ -5,7 +5,9 @@ from pi_agent_sdk._internal.jsonl import JsonlFrameBuffer, encode_line
 
 class TestEncodeLine(unittest.TestCase):
     def test_appends_newline(self) -> None:
-        self.assertEqual(encode_line({"type": "prompt", "message": "hi"}), b'{"type": "prompt", "message": "hi"}\n')
+        self.assertEqual(
+            encode_line({"type": "prompt", "message": "hi"}), b'{"type": "prompt", "message": "hi"}\n'
+        )
 
     def test_preserves_unicode(self) -> None:
         out = encode_line({"message": "héllo"})
@@ -38,9 +40,10 @@ class TestJsonlFrameBuffer(unittest.TestCase):
         # be treated as a record delimiter -- this is exactly the Node
         # `readline` bug docs/rpc.md calls out by name.
         buf = JsonlFrameBuffer()
-        payload = '{"a": "line break"}'
+        sep = "\u2028"
+        payload = '{"a": "line' + sep + 'break"}'
         records = buf.feed(payload.encode("utf-8") + b"\n")
-        self.assertEqual(records, [{"a": "line break"}])
+        self.assertEqual(records, [{"a": f"line{sep}break"}])
 
     def test_blank_lines_are_skipped(self) -> None:
         buf = JsonlFrameBuffer()

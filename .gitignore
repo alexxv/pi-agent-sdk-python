@@ -1,7 +1,52 @@
+# Build / packaging
 dist/
 build/
+wheels/
 *.egg-info/
+*.egg
+MANIFEST
+
+# Virtualenvs
+.venv/
+venv/
+env/
+ENV/
+
+# Test / type / lint caches
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.venv/
+.ty_cache/
+.coverage
+.coverage.*
+.coverage/
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+.dmypy.json
+dmypy.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Local scratch
+/scratch/
+/TODO.md
+/PLAN.md

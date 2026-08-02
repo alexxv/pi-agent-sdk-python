@@ -1,6 +1,7 @@
 import asyncio
 import unittest
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any
 
 from pi_agent_sdk.client.extension_ui import CallbackExtensionUIHandler
 from pi_agent_sdk.client.protocol import ProtocolRouter
@@ -39,9 +40,7 @@ class FakeTransport(Transport):
 
 class TestProtocolRouter(unittest.IsolatedAsyncioTestCase):
     async def test_response_correlated_by_id(self) -> None:
-        transport = FakeTransport(
-            [{"id": "req-1", "type": "response", "command": "prompt", "success": True}]
-        )
+        transport = FakeTransport([{"id": "req-1", "type": "response", "command": "prompt", "success": True}])
         router = ProtocolRouter(transport)
         router.start()
         response = await router.send_command({"id": "req-1", "type": "prompt", "message": "hi"})

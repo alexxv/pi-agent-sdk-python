@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
 from pi_agent_sdk.client.options import PiSessionOptions
 from pi_agent_sdk.client.session import PiSession

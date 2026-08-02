@@ -35,7 +35,13 @@ class TestCallbackExtensionUIHandler(unittest.IsolatedAsyncioTestCase):
         handler = CallbackExtensionUIHandler(select=lambda title, options, timeout_ms: options[0])
         response = await dispatch_extension_ui_request(
             handler,
-            {"type": "extension_ui_request", "id": "u1", "method": "select", "title": "Pick", "options": ["A", "B"]},
+            {
+                "type": "extension_ui_request",
+                "id": "u1",
+                "method": "select",
+                "title": "Pick",
+                "options": ["A", "B"],
+            },
         )
         self.assertEqual(response, {"type": "extension_ui_response", "id": "u1", "value": "A"})
 
@@ -51,7 +57,9 @@ class TestCallbackExtensionUIHandler(unittest.IsolatedAsyncioTestCase):
 
     async def test_notify_calls_callback(self) -> None:
         seen = []
-        handler = CallbackExtensionUIHandler(notify=lambda message, notify_type: seen.append((message, notify_type)))
+        handler = CallbackExtensionUIHandler(
+            notify=lambda message, notify_type: seen.append((message, notify_type))
+        )
         response = await dispatch_extension_ui_request(
             handler,
             {

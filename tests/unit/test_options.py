@@ -16,10 +16,14 @@ class TestBuildRpcArgs(unittest.TestCase):
         self.assertEqual(
             args,
             [
-                "--mode", "rpc",
-                "--provider", "anthropic",
-                "--model", "anthropic/claude-opus-4-5:high",
-                "--name", "my-session",
+                "--mode",
+                "rpc",
+                "--provider",
+                "anthropic",
+                "--model",
+                "anthropic/claude-opus-4-5:high",
+                "--name",
+                "my-session",
             ],
         )
 

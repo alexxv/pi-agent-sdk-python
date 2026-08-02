@@ -27,7 +27,6 @@ from pi_agent_sdk.client.extension_ui import (
 from pi_agent_sdk.client.options import PiSessionOptions
 from pi_agent_sdk.client.query import query
 from pi_agent_sdk.client.session import PiSession
-from pi_agent_sdk.transport import Transport
 from pi_agent_sdk.errors import (
     PiCommandError,
     PiConnectionError,
@@ -54,6 +53,7 @@ from pi_agent_sdk.sessions.reader import (
     list_sessions,
     read_session_file,
 )
+from pi_agent_sdk.transport import Transport
 from pi_agent_sdk.types import (
     AgentEndEvent,
     AgentMessage,

@@ -37,7 +37,7 @@ from pi_agent_sdk.types import AgentMessage
 @dataclass(frozen=True)
 class TreeNode:
     entry: SessionEntry
-    children: list["TreeNode"] = field(default_factory=list)
+    children: list[TreeNode] = field(default_factory=list)
 
 
 @dataclass
@@ -178,7 +178,7 @@ def list_all_sessions(agent_dir: Path | None = None) -> list[SessionSummary]:
 
 
 def get_session_info(path: str | Path) -> SessionSummary:
-    parsed = read_session_file(path)
+    read_session_file(path)  # validate the file is readable/parseable first
     summary = _summarize(Path(path))
     if summary is None:  # pragma: no cover - read_session_file above would already have raised
         raise ValueError(f"could not summarize session at {path}")
@@ -229,13 +229,9 @@ def get_session_messages(path: str | Path, follow_branch: bool = True) -> list[A
         elif compaction.firstKeptEntryId is not None:
             # Include entries from firstKeptEntryId up to (excluding) the
             # compaction entry itself, then everything after it.
-            kept_start = next(
-                (i for i, e in enumerate(branch) if e.id == compaction.firstKeptEntryId), None
-            )
+            kept_start = next((i for i, e in enumerate(branch) if e.id == compaction.firstKeptEntryId), None)
             kept = branch[kept_start:last_compaction_index] if kept_start is not None else []
-            messages.extend(
-                e.message for e in kept if isinstance(e, SessionMessageEntry)
-            )
+            messages.extend(e.message for e in kept if isinstance(e, SessionMessageEntry))
             remaining = branch[last_compaction_index + 1 :]
         else:
             remaining = branch[last_compaction_index + 1 :]

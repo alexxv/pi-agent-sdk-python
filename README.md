@@ -12,9 +12,11 @@ package is a full-featured client for that protocol, not a reimplementation of P
 import asyncio
 from pi_agent_sdk import query, PiSessionOptions
 
+
 async def main():
     async for event in query("What files are in this directory?", PiSessionOptions(tools=["read", "bash"])):
         print(event)
+
 
 asyncio.run(main())
 ```
@@ -116,9 +118,11 @@ Same shape as `claude_agent_sdk`'s `mcp_servers` option (stdio: `command`/`args`
 ```python
 from pi_agent_sdk import tool, create_pi_mcp_server
 
+
 @tool("get_status", "Get system status", {})  # must be module-level, not a closure
 async def get_status(args: dict) -> dict:
     return {"content": [{"type": "text", "text": "all systems nominal"}]}
+
 
 options = PiSessionOptions(mcp_servers={"mytools": create_pi_mcp_server("mytools", [get_status])})
 ```
@@ -163,8 +167,17 @@ Mirrors `claude_agent_sdk` naming/shape wherever Pi's real capabilities allow it
 
 ## Development
 
+Requires [uv](https://docs.astral.sh/uv/). Optional: [just](https://github.com/casey/just).
+
 ```bash
-pip install -e ".[dev]"
-python -m unittest discover -s tests/unit   # zero-dependency offline suite (also runnable via pytest)
-pytest tests/integration -m integration     # requires a real `pi` install
+uv sync                          # create .venv + install dev tools
+just test                        # unit tests (integration marker excluded)
+just lint && just typecheck      # ruff + ty
+just test-integration            # needs a real `pi` on PATH
+just build                       # sdist + wheel
 ```
+
+Without `just`, the same commands are `uv run pytest`, `uv run ruff check .`, `uv run ty check`, etc.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the tooling research note at
+[`docs/research/python-repo-tooling.md`](docs/research/python-repo-tooling.md).
+

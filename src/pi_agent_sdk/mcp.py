@@ -16,9 +16,10 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Union
+from typing import Any, Protocol, Union
 
 
 @dataclass(frozen=True)
@@ -46,11 +47,18 @@ def _simple_schema_to_json_schema(schema: dict[str, type]) -> dict[str, Any]:
 
 def _normalize_input_schema(input_schema: dict[str, type] | dict[str, Any]) -> dict[str, Any]:
     if input_schema and all(isinstance(v, type) for v in input_schema.values()):
-        return _simple_schema_to_json_schema(input_schema)  # type: ignore[arg-type]
+        simple = {name: typ for name, typ in input_schema.items() if isinstance(typ, type)}
+        return _simple_schema_to_json_schema(simple)
     return input_schema  # already JSON Schema
 
 
-ToolFunc = Callable[[dict[str, Any]], Union[dict[str, Any], Awaitable[dict[str, Any]]]]
+class ToolFunc(Protocol):
+    """Module-level tool callable, with the dunders needed for re-import."""
+
+    __module__: str
+    __qualname__: str
+
+    def __call__(self, args: dict[str, Any]) -> dict[str, Any] | Awaitable[dict[str, Any]]: ...
 
 
 @dataclass(frozen=True)

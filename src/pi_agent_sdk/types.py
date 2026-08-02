@@ -267,19 +267,19 @@ def parse_agent_message(raw: dict[str, Any]) -> AgentMessage:
         return UserMessage(
             content=parse_content_list(raw["content"]),
             timestamp=raw["timestamp"],
-            attachments=[
-                Attachment(**a) for a in raw.get("attachments", [])
-            ],
+            attachments=[Attachment(**a) for a in raw.get("attachments", [])],
         )
     if role == "assistant":
+        usage = parse_usage(raw.get("usage")) or parse_usage(
+            {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 0}
+        )
+        assert usage is not None
         return AssistantMessage(
             content=[parse_content(c) for c in raw["content"]],
             api=raw.get("api", ""),
             provider=raw.get("provider", ""),
             model=raw.get("model", ""),
-            usage=parse_usage(raw.get("usage")) or parse_usage(
-                {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 0}
-            ),
+            usage=usage,
             stopReason=raw.get("stopReason", "stop"),
             errorMessage=raw.get("errorMessage"),
             timestamp=raw["timestamp"],
@@ -498,10 +498,11 @@ def parse_assistant_message_event(raw: dict[str, Any]) -> AssistantMessageEvent:
         return RawAssistantMessageEvent(raw=raw, type=str(kind))
     kwargs = {k: v for k, v in raw.items() if k != "type"}
     try:
-        return cls(**kwargs)
+        event = cls(**kwargs)
     except TypeError:
         # Unexpected/extra fields from a newer pi version -- degrade gracefully.
         return RawAssistantMessageEvent(raw=raw, type=str(kind))
+    return event  # type: ignore[no-any-return]
 
 
 # ---------------------------------------------------------------------------

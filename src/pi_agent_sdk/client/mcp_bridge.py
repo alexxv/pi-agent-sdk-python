@@ -58,7 +58,7 @@ class EphemeralMcpConfig:
     def path(self) -> Path:
         return self._mcp_json_path
 
-    def __enter__(self) -> "EphemeralMcpConfig":
+    def __enter__(self) -> EphemeralMcpConfig:
         self.write()
         return self
 
